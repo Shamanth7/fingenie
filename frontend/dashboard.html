@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FinGenie — Dashboard</title>
+  <link rel="stylesheet" href="shared.css"/>
+  <style>
+    .badge-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .badge-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 99px; padding: 7px 14px;
+      font-size: 0.85rem; font-weight: 500;
+      animation: fadeUp 0.4s ease both;
+    }
+    .badge-pill .bi { font-size: 16px; }
+
+    .lesson-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .lesson-item {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface2); border-radius: 10px; padding: 14px 16px;
+      border: 1px solid var(--border);
+      animation: fadeUp 0.4s ease both;
+    }
+    .lesson-item .title { font-weight: 500; font-size: 0.93rem; }
+    .lesson-item .topic { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .lesson-item.done .title { color: var(--accent3); }
+    .lesson-item .score { font-size: 0.82rem; color: var(--muted); text-align: right; }
+
+    .tip-card {
+      background: linear-gradient(135deg, rgba(245,200,66,0.1), rgba(78,205,196,0.08));
+      border: 1px solid rgba(245,200,66,0.2);
+      border-radius: var(--radius); padding: 20px;
+      margin-top: 20px; display: flex; gap: 14px; align-items: flex-start;
+    }
+    .tip-card .tip-icon { font-size: 28px; flex-shrink: 0; }
+    .tip-card .tip-label { font-size: 0.75rem; color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .tip-card .tip-text  { font-size: 0.93rem; line-height: 1.5; }
+
+    .xp-ring {
+      display: flex; align-items: center; gap: 20px; margin-bottom: 8px;
+    }
+    .ring-wrap { position: relative; width: 80px; height: 80px; flex-shrink: 0; }
+    .ring-wrap svg { transform: rotate(-90deg); }
+    .ring-wrap .ring-label {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem;
+    }
+    .ring-wrap .ring-label small { font-size: 0.55rem; color: var(--muted); font-family: 'DM Sans', sans-serif; font-weight: 400; }
+    .xp-info h3 { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 800; }
+    .xp-info p  { font-size: 0.83rem; color: var(--muted); margin-top: 2px; }
+    .next-badge { margin-top: 6px; font-size: 0.82rem; color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <span class="icon">🧞</span>
+      <h2>Fin<span>Genie</span></h2>
+    </div>
+    <div class="sidebar-nav">
+      <a href="dashboard.html"  class="nav-link active"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="lessons.html"    class="nav-link"><span class="nav-icon">📚</span> Lessons</a>
+      <a href="wallet.html"     class="nav-link"><span class="nav-icon">💰</span> Wallet</a>
+      <a href="leaderboard.html" class="nav-link"><span class="nav-icon">🏆</span> Leaderboard</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar"></div>
+        <div class="sidebar-user-info">
+          <div class="name sidebar-username">…</div>
+          <div class="band sidebar-band">…</div>
+        </div>
+        <button class="logout-btn" title="Logout" onclick="logout()">⏏</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="page-header fade-up">
+      <h1 id="greeting">Good morning! 👋</h1>
+      <p>Here's your financial journey at a glance</p>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="stats-row fade-up" id="stats-row">
+      <div class="stat-card gold">
+        <span class="stat-icon">⚡</span>
+        <div class="stat-value" id="stat-xp">—</div>
+        <div class="stat-label">Total XP</div>
+      </div>
+      <div class="stat-card coral">
+        <span class="stat-icon">🪙</span>
+        <div class="stat-value" id="stat-coins">—</div>
+        <div class="stat-label">GenieCoins</div>
+      </div>
+      <div class="stat-card teal">
+        <span class="stat-icon">🎖️</span>
+        <div class="stat-value" id="stat-badges">—</div>
+        <div class="stat-label">Badges</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">✅</span>
+        <div class="stat-value" id="stat-lessons">—</div>
+        <div class="stat-label">Lessons Done</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:20px">
+      <!-- XP Progress -->
+      <div class="card fade-up">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:16px;">⚡ XP Progress</div>
+        <div class="xp-ring">
+          <div class="ring-wrap">
+            <svg width="80" height="80" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="34" fill="none" stroke="var(--surface2)" stroke-width="8"/>
+              <circle id="xp-arc" cx="40" cy="40" r="34" fill="none"
+                stroke="var(--accent)" stroke-width="8"
+                stroke-linecap="round"
+                stroke-dasharray="213.6"
+                stroke-dashoffset="213.6"
+                style="transition: stroke-dashoffset 1s ease"/>
+            </svg>
+            <div class="ring-label">
+              <span id="ring-pct">0%</span>
+              <small>to next</small>
+            </div>
+          </div>
+          <div class="xp-info">
+            <h3 id="current-badge-name">Beginner</h3>
+            <p id="xp-detail">0 / 100 XP</p>
+            <div class="next-badge" id="next-badge-info">Next: Bronze Saver at 100 XP</div>
+          </div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="xp-bar" style="width:0%"></div></div>
+      </div>
+
+      <!-- Daily Tip -->
+      <div class="card fade-up">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:4px;">💡 Today's Tip</div>
+        <div class="tip-card" id="tip-card">
+          <div class="tip-icon">💡</div>
+          <div>
+            <div class="tip-label">Finance Tip</div>
+            <div class="tip-text" id="tip-text">Loading…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Badges -->
+      <div class="card fade-up">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;">🎖️ My Badges</div>
+        <div class="badge-row" id="badge-row">
+          <div class="spinner"></div>
+        </div>
+      </div>
+
+      <!-- Recent Lessons -->
+      <div class="card fade-up">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;">📚 Lessons</div>
+          <a href="lessons.html" style="font-size:0.82rem;color:var(--accent);text-decoration:none">View all →</a>
+        </div>
+        <div class="lesson-list" id="lesson-list">
+          <div class="spinner"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast"></div>
+  <script src="api.js"></script>
+  <script>
+    requireAuth();
+
+    const BADGE_THRESHOLDS = [
+      [100, "Bronze Saver"], [300, "Silver Saver"],
+      [600, "Gold Saver"], [1000, "Platinum Saver"], [2000, "Diamond Saver"]
+    ];
+    const BADGE_EMOJI = {
+      "Bronze Saver": "🥉", "Silver Saver": "🥈",
+      "Gold Saver": "🥇", "Platinum Saver": "💎", "Diamond Saver": "💠",
+    };
+
+    function setGreeting() {
+      const h = new Date().getHours();
+      const g = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+      const user = JSON.parse(localStorage.getItem('fg_user') || '{}');
+      document.getElementById('greeting').textContent = `${g}, ${user.username || 'Genie'} 👋`;
+    }
+
+    function updateXpRing(xp) {
+      const thresholds = BADGE_THRESHOLDS;
+      let prev = [0, "Beginner"], next = null;
+      for (const [t, n] of thresholds) {
+        if (xp < t) { next = [t, n]; break; }
+        prev = [t, n];
+      }
+      const floor = prev[0], ceil = next ? next[0] : prev[0];
+      const pct   = next ? Math.min(100, ((xp - floor) / (ceil - floor)) * 100) : 100;
+      const circ  = 213.6;
+      document.getElementById('xp-arc').style.strokeDashoffset = circ - (circ * pct / 100);
+      document.getElementById('ring-pct').textContent = `${Math.round(pct)}%`;
+      document.getElementById('xp-bar').style.width = `${pct}%`;
+      document.getElementById('current-badge-name').textContent = prev[1];
+      document.getElementById('xp-detail').textContent = `${xp} / ${ceil} XP`;
+      document.getElementById('next-badge-info').textContent = next
+        ? `Next: ${next[1]} at ${next[0]} XP`
+        : '🏆 Max badge reached!';
+    }
+
+    async function loadDashboard() {
+      const [user, progress, tip] = await Promise.allSettled([
+        apiFetch('/auth/me'),
+        apiFetch('/progress'),
+        apiFetch('/tips/random'),
+      ]);
+
+      if (user.status === 'fulfilled') {
+        const u = user.value;
+        document.getElementById('stat-xp').textContent    = u.xp.toLocaleString();
+        document.getElementById('stat-coins').textContent = u.coins.toLocaleString();
+        document.getElementById('stat-badges').textContent = u.badges?.length ?? 0;
+        updateXpRing(u.xp);
+
+        // badges
+        const badgeRow = document.getElementById('badge-row');
+        if (u.badges?.length) {
+          badgeRow.innerHTML = u.badges.map(b => `
+            <div class="badge-pill">
+              <span>${BADGE_EMOJI[b.name] || '🏅'}</span>
+              <span>${b.name}</span>
+            </div>`).join('');
+        } else {
+          badgeRow.innerHTML = '<p style="color:var(--muted);font-size:0.88rem">Complete lessons to earn badges!</p>';
+        }
+      }
+
+      if (progress.status === 'fulfilled') {
+        const p = progress.value;
+        document.getElementById('stat-lessons').textContent = p.filter(x => x.completed).length;
+        const lessonList = document.getElementById('lesson-list');
+        if (p.length) {
+          lessonList.innerHTML = p.slice(0, 5).map(item => `
+            <div class="lesson-item ${item.completed ? 'done' : ''}">
+              <div>
+                <div class="title">${item.completed ? '✓' : '○'} Lesson #${item.lesson_id}</div>
+                <div class="topic">Score: ${item.score}</div>
+              </div>
+              <div class="score">${item.completed ? '<span class="tag tag-teal">Done</span>' : '<span class="tag tag-gold">In Progress</span>'}</div>
+            </div>`).join('');
+        } else {
+          lessonList.innerHTML = '<div class="empty"><div class="empty-icon">📚</div><p>Start your first lesson!</p></div>';
+        }
+      }
+
+      if (tip.status === 'fulfilled') {
+        document.getElementById('tip-text').textContent = tip.value.text;
+      }
+
+      setGreeting();
+    }
+
+    hydrateSidebar().then(loadDashboard);
+  </script>
+</body>
+</html>

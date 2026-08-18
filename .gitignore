@@ -1,0 +1,28 @@
+# ── Python ──────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ── Environment / secrets ──────────────────────────────
+.env
+.env.*
+*.pem
+
+# ── Docker ──────────────────────────────────────────────
+# (named volumes like postgres_data live in Docker itself, not the repo,
+# but ignore any local bind-mounted data dirs just in case)
+postgres_data/
+
+# ── OS / editor cruft ───────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# ── Logs ────────────────────────────────────────────────
+*.log

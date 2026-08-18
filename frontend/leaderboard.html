@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FinGenie — Leaderboard</title>
+  <link rel="stylesheet" href="shared.css"/>
+  <style>
+    .podium {
+      display: flex; align-items: flex-end; justify-content: center;
+      gap: 12px; margin-bottom: 32px; padding: 0 16px;
+    }
+    .podium-place {
+      display: flex; flex-direction: column; align-items: center;
+      flex: 1; max-width: 160px;
+    }
+    .podium-avatar {
+      width: 60px; height: 60px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem;
+      margin-bottom: 8px; border: 3px solid transparent;
+    }
+    .podium-avatar.p1 { background: linear-gradient(135deg,#f5c842,#ff9f43); color:#0a0f1e; border-color: #f5c842; width:72px;height:72px;font-size:1.5rem; }
+    .podium-avatar.p2 { background: linear-gradient(135deg,#b2bec3,#636e72); color:#fff; border-color:#b2bec3; }
+    .podium-avatar.p3 { background: linear-gradient(135deg,#e17055,#d63031); color:#fff; border-color:#e17055; }
+
+    .podium-name { font-size: 0.88rem; font-weight: 600; text-align: center; margin-bottom: 4px; }
+    .podium-xp   { font-size: 0.78rem; color: var(--muted); }
+    .podium-block {
+      width: 100%; border-radius: 10px 10px 0 0;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem;
+    }
+    .podium-block.p1 { height: 90px; background: rgba(245,200,66,0.2); color: var(--accent); border: 1px solid rgba(245,200,66,0.3); }
+    .podium-block.p2 { height: 60px; background: rgba(178,190,195,0.1); color: #b2bec3; border: 1px solid rgba(178,190,195,0.2); }
+    .podium-block.p3 { height: 40px; background: rgba(225,112,85,0.1);  color: #e17055; border: 1px solid rgba(225,112,85,0.2); }
+
+    /* ── Full List ── */
+    .lb-list { display: flex; flex-direction: column; gap: 8px; }
+    .lb-item {
+      display: flex; align-items: center; gap: 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 18px;
+      animation: fadeUp 0.3s ease both;
+      transition: border-color 0.2s;
+    }
+    .lb-item:hover { border-color: var(--accent); }
+    .lb-item.me    { border-color: rgba(245,200,66,0.5); background: rgba(245,200,66,0.05); }
+
+    .rank-num {
+      width: 32px; text-align: center;
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem;
+      color: var(--muted); flex-shrink: 0;
+    }
+    .rank-num.top3 { color: var(--accent); }
+
+    .lb-avatar {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1rem; color: #0a0f1e; flex-shrink: 0;
+    }
+
+    .lb-info { flex: 1; }
+    .lb-info .lb-name { font-weight: 600; font-size: 0.95rem; }
+    .lb-info .lb-badges { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .lb-stats { text-align: right; }
+    .lb-stats .xp-val {
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.05rem;
+      color: var(--accent);
+    }
+    .lb-stats .coins-val { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    /* XP bar inside item */
+    .lb-bar-wrap { width: 80px; }
+    .lb-mini-bar { height: 4px; background: var(--surface2); border-radius: 99px; margin-top: 6px; }
+    .lb-mini-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+
+    .quest-card {
+      background: linear-gradient(135deg, rgba(78,205,196,0.1), rgba(245,200,66,0.06));
+      border: 1px solid rgba(78,205,196,0.25);
+      border-radius: var(--radius); padding: 20px;
+      margin-bottom: 24px; display: flex; gap: 14px; align-items: center;
+    }
+    .quest-icon { font-size: 36px; flex-shrink: 0; }
+    .quest-info h3 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+    .quest-info p  { font-size: 0.85rem; color: var(--muted); }
+    .quest-reward  { margin-left: auto; text-align: right; flex-shrink: 0; }
+    .quest-reward .r-val { font-family: 'Syne', sans-serif; font-weight: 800; color: var(--accent); }
+    .quest-reward .r-label { font-size: 0.75rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+  <nav class="sidebar">
+    <div class="sidebar-logo"><span class="icon">🧞</span><h2>Fin<span>Genie</span></h2></div>
+    <div class="sidebar-nav">
+      <a href="dashboard.html"   class="nav-link"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="lessons.html"     class="nav-link"><span class="nav-icon">📚</span> Lessons</a>
+      <a href="wallet.html"      class="nav-link"><span class="nav-icon">💰</span> Wallet</a>
+      <a href="leaderboard.html" class="nav-link active"><span class="nav-icon">🏆</span> Leaderboard</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar"></div>
+        <div class="sidebar-user-info">
+          <div class="name sidebar-username">…</div>
+          <div class="band sidebar-band">…</div>
+        </div>
+        <button class="logout-btn" onclick="logout()">⏏</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="page-header fade-up">
+      <h1>🏆 Leaderboard</h1>
+      <p>Top earners in your age group this month</p>
+    </div>
+
+    <!-- Active Quest -->
+    <div id="quest-wrap"></div>
+
+    <!-- Podium (top 3) -->
+    <div class="podium fade-up" id="podium"></div>
+
+    <!-- Full List -->
+    <div class="card fade-up">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem">All Rankings</div>
+        <select id="limit-sel" onchange="loadLeaderboard()" style="
+          background:var(--surface2);border:1px solid var(--border);
+          color:var(--text);padding:7px 12px;border-radius:8px;font-size:0.85rem;
+          font-family:'DM Sans',sans-serif;outline:none;cursor:pointer">
+          <option value="10">Top 10</option>
+          <option value="25">Top 25</option>
+          <option value="50">Top 50</option>
+        </select>
+      </div>
+      <div class="lb-list" id="lb-list"><div class="spinner"></div></div>
+    </div>
+  </main>
+
+  <div id="toast"></div>
+  <script src="api.js"></script>
+  <script>
+    requireAuth();
+    let myUsername = '';
+
+    const RANK_EMOJI = ['🥇','🥈','🥉'];
+
+    async function loadLeaderboard() {
+      const limit = document.getElementById('limit-sel').value;
+      const list  = document.getElementById('lb-list');
+      list.innerHTML = '<div class="spinner"></div>';
+
+      try {
+        const [lb, user] = await Promise.all([
+          apiFetch(`/leaderboard?limit=${limit}`),
+          apiFetch('/auth/me'),
+        ]);
+        myUsername = user.username;
+        renderPodium(lb.slice(0, 3));
+        renderList(lb);
+      } catch(e) {
+        list.innerHTML = `<div class="empty"><div class="empty-icon">😕</div><p>${e.message}</p></div>`;
+      }
+    }
+
+    function renderPodium(top) {
+      const podium = document.getElementById('podium');
+      if (top.length < 2) { podium.style.display = 'none'; return; }
+      // Visual order: 2nd · 1st · 3rd
+      const order = [top[1], top[0], top[2]].filter(Boolean);
+      const classes = top.length >= 2
+        ? (top[1] === order[0] ? ['p2','p1','p3'] : ['p1','p2','p3'])
+        : ['p1','p2','p3'];
+      const visual = [
+        { data: top[1], cls: 'p2', blockH: 60 },
+        { data: top[0], cls: 'p1', blockH: 90 },
+        { data: top[2], cls: 'p3', blockH: 40 },
+      ].filter(x => x.data);
+
+      podium.innerHTML = visual.map(({ data: u, cls }) => `
+        <div class="podium-place">
+          <div class="podium-avatar ${cls}">${(u.username[0] || '?').toUpperCase()}</div>
+          <div class="podium-name">${u.username}</div>
+          <div class="podium-xp">${u.xp.toLocaleString()} XP</div>
+          <div class="podium-block ${cls}">${RANK_EMOJI[u.rank-1] || u.rank}</div>
+        </div>`).join('');
+    }
+
+    function renderList(lb) {
+      const list = document.getElementById('lb-list');
+      const maxXp = lb[0]?.xp || 1;
+      if (!lb.length) {
+        list.innerHTML = '<div class="empty"><div class="empty-icon">🏆</div><p>No players yet!</p></div>';
+        return;
+      }
+      list.innerHTML = lb.map((u, i) => {
+        const isMe = u.username === myUsername;
+        const pct  = Math.round((u.xp / maxXp) * 100);
+        return `
+          <div class="lb-item ${isMe ? 'me' : ''}" style="animation-delay:${i*0.04}s">
+            <div class="rank-num ${i < 3 ? 'top3' : ''}">${RANK_EMOJI[i] || u.rank}</div>
+            <div class="lb-avatar">${u.username[0].toUpperCase()}</div>
+            <div class="lb-info">
+              <div class="lb-name">${u.username} ${isMe ? '<span class="tag tag-gold" style="font-size:0.68rem">You</span>' : ''}</div>
+              <div class="lb-badges">🎖️ ${u.badge_count} badge${u.badge_count !== 1 ? 's' : ''}</div>
+              <div class="lb-mini-bar"><div class="lb-mini-fill" style="width:${pct}%"></div></div>
+            </div>
+            <div class="lb-stats">
+              <div class="xp-val">⚡ ${u.xp.toLocaleString()}</div>
+              <div class="coins-val">🪙 ${u.coins.toLocaleString()}</div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function loadQuest() {
+      try {
+        const quests = await apiFetch('/quests');
+        const wrap   = document.getElementById('quest-wrap');
+        if (!quests.length) return;
+        const q = quests[0];
+        wrap.innerHTML = `
+          <div class="quest-card fade-up">
+            <div class="quest-icon">🎯</div>
+            <div class="quest-info">
+              <h3>${q.name}</h3>
+              <p>${q.description || 'Complete this month\'s challenge to win!'}</p>
+            </div>
+            <div class="quest-reward">
+              <div class="r-val">+${q.reward_coins} 🪙</div>
+              <div class="r-label">${q.reward_badge}</div>
+            </div>
+          </div>`;
+      } catch { /* quest is optional */ }
+    }
+
+    hydrateSidebar();
+    loadQuest();
+    loadLeaderboard();
+  </script>
+</body>
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FinGenie — Wallet</title>
+  <link rel="stylesheet" href="shared.css"/>
+  <style>
+    .balance-hero {
+      background: linear-gradient(135deg, #1a2438, #111827);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      margin-bottom: 24px;
+      text-align: center;
+      position: relative; overflow: hidden;
+    }
+    .balance-hero::before {
+      content: '💰'; font-size: 120px; opacity: 0.06;
+      position: absolute; right: -10px; bottom: -20px;
+    }
+    .balance-hero .label { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; }
+    .balance-hero .amount {
+      font-family: 'Syne', sans-serif;
+      font-size: 3rem; font-weight: 800;
+      color: var(--accent); line-height: 1.1; margin: 8px 0;
+    }
+    .balance-hero .sub-stats {
+      display: flex; gap: 32px; justify-content: center; margin-top: 16px;
+    }
+    .balance-hero .sub-stat .sub-val {
+      font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700;
+    }
+    .balance-hero .sub-stat .sub-label { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .sub-stat.income .sub-val  { color: var(--accent3); }
+    .sub-stat.expense .sub-val { color: var(--accent2); }
+
+    /* ── Add Entry Form ── */
+    .add-form {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px; margin-bottom: 24px;
+    }
+    .add-form h3 { font-family: 'Syne', sans-serif; font-weight: 700; margin-bottom: 16px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .form-group label {
+      display: block; font-size: 0.78rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;
+    }
+    .form-group input,
+    .form-group select {
+      width: 100%; padding: 11px 14px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 0.9rem; outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus,
+    .form-group select:focus { border-color: var(--accent); }
+    .form-group select option { background: var(--surface2); }
+
+    /* ── Filters ── */
+    .filters-row {
+      display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center;
+    }
+
+    /* ── Entry List ── */
+    .entry-list { display: flex; flex-direction: column; gap: 8px; }
+    .entry-item {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px;
+      animation: fadeUp 0.3s ease both;
+    }
+    .entry-left { display: flex; align-items: center; gap: 12px; }
+    .entry-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .entry-icon.income  { background: rgba(78,205,196,0.15); }
+    .entry-icon.expense { background: rgba(255,107,107,0.15); }
+    .entry-icon.virtual { background: rgba(245,200,66,0.15); }
+
+    .entry-note { font-size: 0.9rem; font-weight: 500; }
+    .entry-meta { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+
+    .entry-right { display: flex; align-items: center; gap: 12px; }
+    .entry-amount {
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.05rem;
+    }
+    .entry-amount.income  { color: var(--accent3); }
+    .entry-amount.expense { color: var(--accent2); }
+    .entry-amount.virtual { color: var(--accent); }
+
+    .del-btn {
+      background: none; border: none; color: var(--muted);
+      cursor: pointer; font-size: 16px; padding: 4px;
+      transition: color 0.2s; border-radius: 6px;
+    }
+    .del-btn:hover { color: var(--accent2); background: rgba(255,107,107,0.1); }
+
+    /* Bar chart */
+    .chart-row { display: flex; align-items: flex-end; gap: 6px; height: 80px; margin-top: 12px; }
+    .chart-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .chart-bar {
+      width: 100%; border-radius: 6px 6px 0 0;
+      min-height: 4px; transition: height 0.6s ease;
+    }
+    .chart-bar.income  { background: var(--accent3); }
+    .chart-bar.expense { background: var(--accent2); }
+    .chart-label { font-size: 0.65rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+  <nav class="sidebar">
+    <div class="sidebar-logo"><span class="icon">🧞</span><h2>Fin<span>Genie</span></h2></div>
+    <div class="sidebar-nav">
+      <a href="dashboard.html"   class="nav-link"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="lessons.html"     class="nav-link"><span class="nav-icon">📚</span> Lessons</a>
+      <a href="wallet.html"      class="nav-link active"><span class="nav-icon">💰</span> Wallet</a>
+      <a href="leaderboard.html" class="nav-link"><span class="nav-icon">🏆</span> Leaderboard</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar"></div>
+        <div class="sidebar-user-info">
+          <div class="name sidebar-username">…</div>
+          <div class="band sidebar-band">…</div>
+        </div>
+        <button class="logout-btn" onclick="logout()">⏏</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="page-header fade-up">
+      <h1>💰 My Wallet</h1>
+      <p>Track your income, spending and savings</p>
+    </div>
+
+    <!-- Balance Hero -->
+    <div class="balance-hero fade-up">
+      <div class="label">Current Balance</div>
+      <div class="amount" id="balance">₹ —</div>
+      <div class="sub-stats">
+        <div class="sub-stat income">
+          <div class="sub-val" id="total-income">—</div>
+          <div class="sub-label">↑ Income</div>
+        </div>
+        <div class="sub-stat expense">
+          <div class="sub-val" id="total-expense">—</div>
+          <div class="sub-label">↓ Expenses</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Entry -->
+    <div class="add-form fade-up">
+      <h3>+ Add Entry</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Amount (₹)</label>
+          <input type="number" id="add-amount" placeholder="100" min="0.01" step="0.01"/>
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select id="add-kind">
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+            <option value="virtual">Virtual</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="add-category">
+            <option value="savings">Savings</option>
+            <option value="food">Food</option>
+            <option value="transport">Transport</option>
+            <option value="chores">Chores</option>
+            <option value="gift">Gift</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:12px">
+        <label>Note (optional)</label>
+        <input type="text" id="add-note" placeholder="e.g. Pocket money from dad"/>
+      </div>
+      <button class="btn btn-accent" style="margin-top:14px" onclick="addEntry()">Add Entry</button>
+    </div>
+
+    <!-- Filter + List -->
+    <div class="card fade-up">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem">Transactions</div>
+        <div class="filters-row" style="margin:0">
+          <button class="filter-btn active" onclick="filterKind(null,this)">All</button>
+          <button class="filter-btn" onclick="filterKind('income',this)">Income</button>
+          <button class="filter-btn" onclick="filterKind('expense',this)">Expense</button>
+          <button class="filter-btn" onclick="filterKind('virtual',this)">Virtual</button>
+        </div>
+      </div>
+      <div class="entry-list" id="entry-list">
+        <div class="spinner"></div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast"></div>
+  <script src="api.js"></script>
+  <script>
+    requireAuth();
+
+    const KIND_ICON = { income: '💚', expense: '🔴', virtual: '✨' };
+    const CAT_ICON  = { savings:'🏦', food:'🍔', transport:'🚌', chores:'🧹', gift:'🎁', other:'📌' };
+    let currentKind = null;
+
+    async function loadWallet(kind = null) {
+      const url = kind ? `/wallet?kind=${kind}` : '/wallet';
+      const list = document.getElementById('entry-list');
+      list.innerHTML = '<div class="spinner"></div>';
+      try {
+        const data = await apiFetch(url);
+        document.getElementById('balance').textContent       = `₹ ${data.balance.toFixed(2)}`;
+        document.getElementById('total-income').textContent  = `₹ ${data.total_income.toFixed(2)}`;
+        document.getElementById('total-expense').textContent = `₹ ${data.total_expenses.toFixed(2)}`;
+        renderEntries(data.entries);
+      } catch(e) {
+        list.innerHTML = `<div class="empty"><div class="empty-icon">😕</div><p>${e.message}</p></div>`;
+      }
+    }
+
+    function renderEntries(entries) {
+      const list = document.getElementById('entry-list');
+      if (!entries.length) {
+        list.innerHTML = '<div class="empty"><div class="empty-icon">🪙</div><p>No entries yet. Add your first!</p></div>';
+        return;
+      }
+      list.innerHTML = entries.map((e, i) => {
+        const date = new Date(e.created_at).toLocaleDateString('en-IN', { day:'numeric', month:'short' });
+        const icon = CAT_ICON[e.category] || KIND_ICON[e.kind] || '📌';
+        return `
+          <div class="entry-item" style="animation-delay:${i*0.04}s">
+            <div class="entry-left">
+              <div class="entry-icon ${e.kind}">${icon}</div>
+              <div>
+                <div class="entry-note">${e.note || e.category || e.kind}</div>
+                <div class="entry-meta">${date} · <span class="tag tag-${e.kind==='income'?'teal':e.kind==='expense'?'coral':'gold'}">${e.kind}</span></div>
+              </div>
+            </div>
+            <div class="entry-right">
+              <div class="entry-amount ${e.kind}">${e.kind==='expense'?'−':'+'} ₹${e.amount.toFixed(2)}</div>
+              <button class="del-btn" onclick="deleteEntry(${e.id}, this)" title="Delete">🗑</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function filterKind(kind, btn) {
+      currentKind = kind;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      loadWallet(kind);
+    }
+
+    async function addEntry() {
+      const amount   = parseFloat(document.getElementById('add-amount').value);
+      const kind     = document.getElementById('add-kind').value;
+      const category = document.getElementById('add-category').value;
+      const note     = document.getElementById('add-note').value;
+      if (!amount || amount <= 0) { showToast('Enter a valid amount', 'error'); return; }
+      try {
+        await apiFetch('/wallet', {
+          method: 'POST',
+          body: JSON.stringify({ amount, kind, category, note: note || null })
+        });
+        document.getElementById('add-amount').value = '';
+        document.getElementById('add-note').value   = '';
+        showToast('Entry added!', 'success');
+        loadWallet(currentKind);
+      } catch(e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    async function deleteEntry(id, btn) {
+      btn.disabled = true;
+      try {
+        await apiFetch(`/wallet/${id}`, { method: 'DELETE' });
+        showToast('Entry deleted', 'success');
+        loadWallet(currentKind);
+      } catch(e) {
+        showToast(e.message, 'error');
+        btn.disabled = false;
+      }
+    }
+
+    hydrateSidebar();
+    loadWallet();
+  </script>
+</body>
+</html>
